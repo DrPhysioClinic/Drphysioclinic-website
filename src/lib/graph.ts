@@ -31,9 +31,38 @@ async function getGraphToken() {
   return data.access_token as string;
 }
 
-function getUtcTimeStrings(dateStr: string, timeStr: string, durationMinutes = 30) {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const [hours, minutes] = timeStr.split(":").map(Number);
+import { parseTimeString, formatNormalizedTime } from "@/lib/utils";
+export { parseTimeString, formatNormalizedTime };
+
+export function getLocalTimeStrings(dateStr: string | null | undefined, timeStr: string | null | undefined, durationMinutes = 30) {
+  let validDate = dateStr;
+  if (!validDate || !/^\d{4}-\d{2}-\d{2}$/.test(validDate)) {
+    const now = new Date();
+    validDate = now.toISOString().split("T")[0];
+  }
+
+  const { hours, minutes } = parseTimeString(timeStr);
+  const startH = String(hours).padStart(2, "0");
+  const startM = String(minutes).padStart(2, "0");
+  const startIso = `${validDate}T${startH}:${startM}:00`;
+
+  const totalEndMins = hours * 60 + minutes + durationMinutes;
+  const endH = String(Math.floor(totalEndMins / 60) % 24).padStart(2, "0");
+  const endM = String(totalEndMins % 60).padStart(2, "0");
+  const endIso = `${validDate}T${endH}:${endM}:00`;
+
+  return { startIso, endIso };
+}
+
+export function getUtcTimeStrings(dateStr: string | null | undefined, timeStr: string | null | undefined, durationMinutes = 30) {
+  let validDate = dateStr;
+  if (!validDate || !/^\d{4}-\d{2}-\d{2}$/.test(validDate)) {
+    const now = new Date();
+    validDate = now.toISOString().split("T")[0];
+  }
+
+  const [year, month, day] = validDate.split("-").map(Number);
+  const { hours, minutes } = parseTimeString(timeStr);
   
   // Treat input as UTC, then subtract 5 hours 30 mins (330 mins) to convert IST -> UTC
   const d = new Date(Date.UTC(year, month - 1, day, hours, minutes));
@@ -57,14 +86,14 @@ function getUtcTimeStrings(dateStr: string, timeStr: string, durationMinutes = 3
 
 export async function createOutlookEvent(appt: {
   patient_name: string;
-  preferred_date: string;
-  preferred_time: string;
-  consultation_type: string;
+  preferred_date?: string | null;
+  preferred_time?: string | null;
+  consultation_type?: string | null;
   zoom_join_url?: string | null;
 }) {
   const token = await getGraphToken();
 
-  const { startIso, endIso } = getUtcTimeStrings(appt.preferred_date, appt.preferred_time, 30);
+  const { startIso, endIso } = getLocalTimeStrings(appt.preferred_date, appt.preferred_time, 30);
 
   let bodyContent = `Consultation for ${appt.patient_name}.`;
   if (appt.consultation_type === "online" && appt.zoom_join_url) {
@@ -87,11 +116,11 @@ export async function createOutlookEvent(appt: {
       },
       start: {
         dateTime: startIso,
-        timeZone: "UTC",
+        timeZone: "India Standard Time",
       },
       end: {
         dateTime: endIso,
-        timeZone: "UTC",
+        timeZone: "India Standard Time",
       },
       location: {
         displayName: appt.consultation_type === "online" ? "Zoom" : "Dr. Physio Clinic",
@@ -111,13 +140,13 @@ export async function createOutlookEvent(appt: {
 export async function updateOutlookEvent(
   eventId: string,
   appt: {
-    preferred_date: string;
-    preferred_time: string;
+    preferred_date?: string | null;
+    preferred_time?: string | null;
   }
 ) {
   const token = await getGraphToken();
 
-  const { startIso, endIso } = getUtcTimeStrings(appt.preferred_date, appt.preferred_time, 30);
+  const { startIso, endIso } = getLocalTimeStrings(appt.preferred_date, appt.preferred_time, 30);
 
   const url = `https://graph.microsoft.com/v1.0/users/${TARGET_USER}/events/${eventId}`;
 
@@ -130,11 +159,11 @@ export async function updateOutlookEvent(
     body: JSON.stringify({
       start: {
         dateTime: startIso,
-        timeZone: "UTC",
+        timeZone: "India Standard Time",
       },
       end: {
         dateTime: endIso,
-        timeZone: "UTC",
+        timeZone: "India Standard Time",
       },
     }),
   });

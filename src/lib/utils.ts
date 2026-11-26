@@ -5,7 +5,50 @@ import { SITE_URL } from "@/lib/constants";
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
-export function parseTime(timeStr: string | null) { if (!timeStr) return null; return timeStr; }
+export function parseTimeString(raw: string | null | undefined): { hours: number; minutes: number } {
+  if (!raw || typeof raw !== "string") return { hours: 10, minutes: 0 };
+  const s = raw.trim().toLowerCase();
+
+  const isPm = /\bpm\b|p\.m\./i.test(s) || /evening|night|afternoon/i.test(s);
+  const isAm = /\bam\b|a\.m\./i.test(s) || /morning/i.test(s);
+
+  // Match numbers like "10:30", "10.30", "10 . 30", "10", "4:30", "5 . 15"
+  const match = s.match(/(\d{1,2})(?:\s*[:.]\s*(\d{1,2}))?/);
+  if (!match) {
+    return { hours: 10, minutes: 0 };
+  }
+
+  let hours = parseInt(match[1], 10);
+  let minutes = match[2] ? parseInt(match[2], 10) : 0;
+
+  if (isNaN(hours)) hours = 10;
+  if (isNaN(minutes)) minutes = 0;
+  if (hours === 0 && !isAm) hours = 10; // Clinic default if "0"
+
+  if (isPm) {
+    if (hours < 12) hours += 12;
+  } else if (isAm) {
+    if (hours === 12) hours = 0;
+  } else {
+    // Clinic hours heuristic: if 1 <= hours <= 8 without AM/PM, it is PM (e.g. 5:15 -> 17:15)
+    if (hours >= 1 && hours <= 8) {
+      hours += 12;
+    }
+  }
+
+  return { hours, minutes };
+}
+
+export function formatNormalizedTime(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const { hours, minutes } = parseTimeString(raw);
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+export function parseTime(timeStr: string | null) {
+  if (!timeStr) return null;
+  return timeStr;
+}
 
 /** 
  * Returns a clean, self-referencing canonical URL.

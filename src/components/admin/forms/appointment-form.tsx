@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { saveAppointment } from "@/app/admin/(panel)/actions";
 import { emptySave } from "@/app/admin/(panel)/form-state";
 import { SaveBar } from "@/components/admin/fields";
+import { formatNormalizedTime } from "@/lib/utils";
 import type { Appointment } from "@/types/database";
 
 export function AppointmentForm({ appt }: { appt: any }) {
@@ -31,7 +32,7 @@ export function AppointmentForm({ appt }: { appt: any }) {
             type="text"
             name="preferred_time"
             placeholder="e.g. 14:30 or 02:30 PM"
-            defaultValue={appt.preferred_time ? appt.preferred_time.substring(0, 5) : ""}
+            defaultValue={appt.preferred_time ? formatNormalizedTime(appt.preferred_time) : ""}
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           />
         </div>

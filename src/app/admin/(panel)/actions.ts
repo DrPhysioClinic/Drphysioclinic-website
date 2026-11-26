@@ -113,7 +113,9 @@ export async function setLeadStatus(
         if (appt.consultation_type === "online" && !appt.zoom_start_url) {
           try {
             const { createZoomMeeting } = await import("@/lib/zoom");
-            const start_time = `${appt.preferred_date}T${appt.preferred_time}:00`;
+            const { formatNormalizedTime } = await import("@/lib/graph");
+            const normTime = formatNormalizedTime(appt.preferred_time);
+            const start_time = `${appt.preferred_date}T${normTime}:00`;
             const meeting = await createZoomMeeting({
               topic: `Consultation with ${appt.patient_name}`,
               start_time,
@@ -588,8 +590,9 @@ export async function saveAppointment(state: any, fd: FormData) {
   if (appt.consultation_type === "online" && !appt.zoom_start_url) {
     try {
       const { createZoomMeeting } = await import("@/lib/zoom");
-      
-      const start_time = `${preferred_date}T${preferred_time}:00`;
+      const { formatNormalizedTime } = await import("@/lib/graph");
+      const normTime = formatNormalizedTime(preferred_time);
+      const start_time = `${preferred_date}T${normTime}:00`;
       
       const meeting = await createZoomMeeting({
         topic: `Consultation with ${appt.patient_name}`,
@@ -694,4 +697,49 @@ export async function clearAttendances(endDate: string): Promise<{ error?: strin
     return { error: err.message };
   }
 }
+
+export async function syncAllOutlookAppointments(): Promise<{ success: boolean; syncedCount: number; error?: string }> {
+  try {
+    const supabase = await createServerSupabase();
+    const { createOutlookEvent } = await import("@/lib/graph");
+    
+    // Query confirmed appointments missing outlook_event_id
+    const { data: appts, error } = await supabase
+      .from("appointments")
+      .select("*")
+      .eq("status", "confirmed")
+      .is("outlook_event_id", null);
+
+    if (error) return { success: false, syncedCount: 0, error: error.message };
+    if (!appts || appts.length === 0) return { success: true, syncedCount: 0 };
+
+    let syncedCount = 0;
+    for (const appt of appts) {
+      if (!appt.preferred_date) continue;
+      try {
+        const eventId = await createOutlookEvent({
+          patient_name: appt.patient_name,
+          preferred_date: appt.preferred_date,
+          preferred_time: appt.preferred_time,
+          consultation_type: appt.consultation_type || "clinic",
+          zoom_join_url: appt.zoom_join_url,
+        });
+        if (eventId) {
+          await supabase.from("appointments").update({ outlook_event_id: eventId }).eq("id", appt.id);
+          syncedCount++;
+        }
+      } catch (syncErr: any) {
+        console.error(`Failed to sync appointment ${appt.id} (${appt.patient_name}) to Outlook:`, syncErr);
+      }
+    }
+
+    revalidatePath("/admin/calendar");
+    revalidatePath("/admin/appointments");
+    return { success: true, syncedCount };
+  } catch (err: any) {
+    console.error("syncAllOutlookAppointments failed:", err);
+    return { success: false, syncedCount: 0, error: err.message };
+  }
+}
+
 
