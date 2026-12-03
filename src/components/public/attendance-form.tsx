@@ -28,6 +28,7 @@ export function AttendanceForm() {
   // Form inputs
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  const [staffName, setStaffName] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
 
   // Verification metadata from initiateAttendance
@@ -55,6 +56,7 @@ export function AttendanceForm() {
       const formData = new FormData(e.currentTarget);
       formData.set("attendance_date", attendanceDate);
       formData.set("visit_type", visitType);
+      formData.set("staff_name", staffName.trim());
 
       if (hasNoNumber) {
         // Direct submit for external walk-in visitors without a registered number
@@ -103,6 +105,7 @@ export function AttendanceForm() {
       formData.set("attendance_date", attendanceDate);
       formData.set("mode", verifyMeta.mode || "otp");
       formData.set("visit_type", verifyMeta.visitType || visitType);
+      formData.set("staff_name", verifyMeta.staffName || staffName.trim());
 
       const res = await verifyAttendance(formData);
       if (res.ok) {
@@ -128,6 +131,7 @@ export function AttendanceForm() {
       formData.set("phone", verifyMeta.phone);
       formData.set("attendance_date", attendanceDate);
       formData.set("visit_type", verifyMeta.visitType || visitType);
+      formData.set("staff_name", verifyMeta.staffName || staffName.trim());
 
       const res = await initiateAttendance(formData);
       if (res.ok && res.token) {
@@ -151,6 +155,7 @@ export function AttendanceForm() {
     setSuccessMsg("");
     setPhone("");
     setName("");
+    setStaffName("");
     setHasNoNumber(false);
     setVisitType("clinic");
     setAttendanceDate(todayStr);
@@ -406,6 +411,22 @@ export function AttendanceForm() {
           </p>
         </div>
       )}
+
+      {/* Staff Person's Name (Optional) */}
+      <div>
+        <label htmlFor="staff_name" className="mb-1.5 block text-sm font-medium text-slate-700">
+          Staff Person&apos;s Name <span className="text-xs text-slate-400 font-normal">(Optional)</span>
+        </label>
+        <input
+          type="text"
+          name="staff_name"
+          id="staff_name"
+          value={staffName}
+          onChange={(e) => setStaffName(e.target.value)}
+          placeholder="Enter staff person's name (optional)"
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+        />
+      </div>
 
       {error && (
         <div className="rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700">

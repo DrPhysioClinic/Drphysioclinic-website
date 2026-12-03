@@ -104,6 +104,9 @@ export type Database = {
           unique_code: string | null
           status: string
           attendance_date: string
+          visit_type: string | null
+          attendance_time: string | null
+          staff_name: string | null
         }
         Insert: {
           id?: string
@@ -113,6 +116,9 @@ export type Database = {
           unique_code?: string | null
           status: string
           attendance_date: string
+          visit_type?: string | null
+          attendance_time?: string | null
+          staff_name?: string | null
         }
         Update: {
           id?: string
@@ -122,6 +128,9 @@ export type Database = {
           unique_code?: string | null
           status?: string
           attendance_date?: string
+          visit_type?: string | null
+          attendance_time?: string | null
+          staff_name?: string | null
         }
         Relationships: []
       }

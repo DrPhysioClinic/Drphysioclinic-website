@@ -16,6 +16,7 @@ type Attendance = {
   attendance_date: string;
   attendance_time?: string | null;
   visit_type?: string | null;
+  staff_name?: string | null;
 };
 
 function formatAttendanceTime(a: Attendance): string {
@@ -147,7 +148,7 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
       const wsData = [
         [titleRow], // First row description
         [], // Empty row for spacing
-        ["Date", "Time", "Name", "Phone", "Visit Type", "Verification Code", "Auth Method", "Status"], // Headers
+        ["Date", "Time", "Name", "Phone", "Staff Name", "Visit Type", "Verification Code", "Auth Method", "Status"], // Headers
         ...dataToExport.map((a) => {
           const vType = getVisitType(a);
           const rawCode = a.unique_code?.trim() || "";
@@ -161,6 +162,7 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
             timeStr,
             a.patient_name || "-",
             a.phone || "-",
+            a.staff_name || "-",
             vType,
             rawCode || "-",
             authMethod,
@@ -175,6 +177,7 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
         { wch: 12 }, // Time
         { wch: 22 }, // Name
         { wch: 16 }, // Phone
+        { wch: 20 }, // Staff Name
         { wch: 16 }, // Visit Type
         { wch: 20 }, // Verification Code
         { wch: 16 }, // Auth Method
@@ -306,6 +309,7 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
               <th className="px-6 py-3 font-medium">Date & Time</th>
               <th className="px-6 py-3 font-medium">Name</th>
               <th className="px-6 py-3 font-medium">Phone</th>
+              <th className="px-6 py-3 font-medium">Staff Name</th>
               <th className="px-6 py-3 font-medium">Visit Type</th>
               <th className="px-6 py-3 font-medium">Verification / UID</th>
               <th className="px-6 py-3 font-medium text-center">Status</th>
@@ -314,7 +318,7 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
           <tbody className="divide-y divide-slate-100">
             {(isModalOpen && exportType === 'pdf' ? printFilteredData : filteredData).length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
                   No attendance records found.
                 </td>
               </tr>
@@ -336,6 +340,9 @@ export function AttendanceClient({ initialData }: { initialData: Attendance[] })
                     </td>
                     <td className="px-6 py-4 text-slate-600">
                       {a.phone || "-"}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {a.staff_name || "-"}
                     </td>
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 print:border-slate-300">

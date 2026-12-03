@@ -22,6 +22,7 @@ export type InitiateAttendanceState = {
   phone?: string;
   attendanceDate?: string;
   visitType?: "clinic" | "home";
+  staffName?: string;
 };
 
 function normalizePhone(phone?: string | null): string {
@@ -275,17 +276,23 @@ async function insertAttendanceRecord(
     unique_code: string | null;
     attendance_date: string;
     attendance_time?: string | null;
+    staff_name?: string | null;
     status: string;
   },
   visitType: "clinic" | "home"
 ) {
-  // First attempt to insert with dedicated visit_type column
+  // First attempt to insert with dedicated columns
   const withVisitType = { ...payload, visit_type: visitType };
   const res = await supabase.from("attendances").insert(withVisitType as never);
 
   if (res.error) {
-    // If column visit_type or attendance_time does not exist yet in Postgres schema, fallback to inserting without them
-    if (res.error.code === "PGRST204" || res.error.message?.includes("visit_type") || res.error.message?.includes("attendance_time")) {
+    // If optional columns do not exist yet in Postgres schema, fallback to inserting without them
+    if (
+      res.error.code === "PGRST204" ||
+      res.error.message?.includes("visit_type") ||
+      res.error.message?.includes("attendance_time") ||
+      res.error.message?.includes("staff_name")
+    ) {
       const basePayload = {
         patient_name: payload.patient_name,
         phone: payload.phone,
@@ -310,6 +317,7 @@ export async function initiateAttendance(formData: FormData): Promise<InitiateAt
   const attendanceDate = (formData.get("attendance_date") as string)?.trim() || "";
   const visitTypeRaw = (formData.get("visit_type") as string)?.trim().toLowerCase() || "clinic";
   const visitType: "clinic" | "home" = visitTypeRaw === "home" ? "home" : "clinic";
+  const staffName = (formData.get("staff_name") as string)?.trim() || "";
 
   if (!attendanceDate) {
     return { ok: false, message: "Visit date is required." };
@@ -354,6 +362,7 @@ export async function initiateAttendance(formData: FormData): Promise<InitiateAt
         phone: cleanPhone,
         attendanceDate,
         visitType,
+        staffName: staffName || undefined,
         message: `A 6-digit verification code has been sent to ${maskEmail(email)}.`,
       };
     } else {
@@ -371,6 +380,7 @@ export async function initiateAttendance(formData: FormData): Promise<InitiateAt
         phone: cleanPhone,
         attendanceDate,
         visitType,
+        staffName: staffName || undefined,
         message: "Please enter your Unique Code to confirm your visit.",
       };
     }
@@ -392,6 +402,7 @@ export async function verifyAttendance(formData: FormData): Promise<FormState> {
   const mode = (formData.get("mode") as string)?.trim() || "";
   const visitTypeRaw = (formData.get("visit_type") as string)?.trim().toLowerCase() || "clinic";
   const visitType: "clinic" | "home" = visitTypeRaw === "home" ? "home" : "clinic";
+  const staffName = (formData.get("staff_name") as string)?.trim() || null;
 
   if (!token || !verificationCode || !phone || !attendanceDate) {
     return { ok: false, message: "Missing required verification details." };
@@ -458,6 +469,7 @@ export async function verifyAttendance(formData: FormData): Promise<FormState> {
       unique_code: codeToStore,
       attendance_date: attendanceDate,
       attendance_time: attendanceTime,
+      staff_name: staffName,
       status: statusVal,
     };
 
@@ -488,6 +500,7 @@ export async function submitExternalAttendance(formData: FormData): Promise<Form
   const attendanceDate = (formData.get("attendance_date") as string)?.trim() || null;
   const visitTypeRaw = (formData.get("visit_type") as string)?.trim().toLowerCase() || "clinic";
   const visitType: "clinic" | "home" = visitTypeRaw === "home" ? "home" : "clinic";
+  const staffName = (formData.get("staff_name") as string)?.trim() || null;
 
   if (!attendanceDate) {
     return { ok: false, message: "Visit date is required." };
@@ -517,6 +530,7 @@ export async function submitExternalAttendance(formData: FormData): Promise<Form
       unique_code: null,
       attendance_date: attendanceDate,
       attendance_time: attendanceTime,
+      staff_name: staffName,
       status: statusVal,
     };
 
