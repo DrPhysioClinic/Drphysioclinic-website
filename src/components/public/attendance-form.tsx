@@ -54,6 +54,11 @@ export function AttendanceForm() {
 
     try {
       const formData = new FormData(e.currentTarget);
+      if (!staffName.trim()) {
+        setError("Staff person's name is required.");
+        setLoading(false);
+        return;
+      }
       formData.set("attendance_date", attendanceDate);
       formData.set("visit_type", visitType);
       formData.set("staff_name", staffName.trim());
@@ -412,18 +417,19 @@ export function AttendanceForm() {
         </div>
       )}
 
-      {/* Staff Person's Name (Optional) */}
+      {/* Staff Person's Name */}
       <div>
         <label htmlFor="staff_name" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Staff Person&apos;s Name <span className="text-xs text-slate-400 font-normal">(Optional)</span>
+          Staff Person&apos;s Name <span className="text-red-500">*</span>
         </label>
         <input
           type="text"
           name="staff_name"
           id="staff_name"
+          required
           value={staffName}
           onChange={(e) => setStaffName(e.target.value)}
-          placeholder="Enter staff person's name (optional)"
+          placeholder="Enter staff person's name"
           className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
       </div>

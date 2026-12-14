@@ -323,6 +323,10 @@ export async function initiateAttendance(formData: FormData): Promise<InitiateAt
     return { ok: false, message: "Visit date is required." };
   }
 
+  if (!staffName) {
+    return { ok: false, message: "Staff person's name is required." };
+  }
+
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   if (attendanceDate > todayStr) {
     return { ok: false, message: "You cannot select a future date." };
@@ -406,6 +410,10 @@ export async function verifyAttendance(formData: FormData): Promise<FormState> {
 
   if (!token || !verificationCode || !phone || !attendanceDate) {
     return { ok: false, message: "Missing required verification details." };
+  }
+
+  if (!staffName) {
+    return { ok: false, message: "Staff person's name is required." };
   }
 
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -506,6 +514,10 @@ export async function submitExternalAttendance(formData: FormData): Promise<Form
     return { ok: false, message: "Visit date is required." };
   }
 
+  if (!staffName) {
+    return { ok: false, message: "Staff person's name is required." };
+  }
+
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   if (attendanceDate > todayStr) {
     return { ok: false, message: "You cannot select a future date." };
@@ -513,6 +525,10 @@ export async function submitExternalAttendance(formData: FormData): Promise<Form
 
   if (!name) {
     return { ok: false, message: "Full Name is required." };
+  }
+
+  if (!staffName) {
+    return { ok: false, message: "Staff person's name is required." };
   }
 
   try {
